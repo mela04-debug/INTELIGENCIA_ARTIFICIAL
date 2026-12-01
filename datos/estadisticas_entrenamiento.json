@@ -43,10 +43,10 @@
     },
     "plátano": {
         "alimento": "Plátano",
-        "intentos": 9,
-        "correctos": 8,
-        "fallas": 1,
-        "corregidos": 1
+        "intentos": 19,
+        "correctos": 14,
+        "fallas": 5,
+        "corregidos": 5
     },
     "naranja": {
         "alimento": "Naranja",
@@ -61,5 +61,12 @@
         "correctos": 4,
         "fallas": 2,
         "corregidos": 2
+    },
+    "manzana": {
+        "alimento": "Manzana",
+        "intentos": 2,
+        "correctos": 1,
+        "fallas": 1,
+        "corregidos": 1
     }
 }
