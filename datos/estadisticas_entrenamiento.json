@@ -50,10 +50,10 @@
     },
     "naranja": {
         "alimento": "Naranja",
-        "intentos": 2,
+        "intentos": 4,
         "correctos": 2,
-        "fallas": 0,
-        "corregidos": 0
+        "fallas": 2,
+        "corregidos": 2
     },
     "sandia": {
         "alimento": "Sandia",
@@ -66,6 +66,13 @@
         "alimento": "Manzana",
         "intentos": 2,
         "correctos": 1,
+        "fallas": 1,
+        "corregidos": 1
+    },
+    "piña": {
+        "alimento": "Piña",
+        "intentos": 5,
+        "correctos": 4,
         "fallas": 1,
         "corregidos": 1
     }
