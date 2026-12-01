@@ -743,7 +743,11 @@ class AplicacionAlimentos:
             estado_visual="Buen estado", almacenamiento="Refrigerado"
         )
         sufijo = "referencia" if conocido else "rango genérico"
-        self.vida_util_var.set(f"{estimacion['dias_restantes_min']} a {estimacion['dias_restantes_max']} días ({sufijo})")
+        if diagnostico == "Mal estado":
+            # Alimento en mal estado: ya no es consumible, no tiene vida útil.
+            self.vida_util_var.set("0 días (no consumible)")
+        else:
+            self.vida_util_var.set(f"{estimacion['dias_restantes_min']} a {estimacion['dias_restantes_max']} días ({sufijo})")
 
         nivel = estimacion["nivel_alerta"]
         alerta = estimacion["alerta"]
