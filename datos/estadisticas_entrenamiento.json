@@ -1,15 +1,15 @@
 {
     "zanahoria": {
         "alimento": "Zanahoria",
-        "intentos": 19,
-        "correctos": 16,
-        "fallas": 3,
-        "corregidos": 3
+        "intentos": 33,
+        "correctos": 27,
+        "fallas": 6,
+        "corregidos": 6
     },
     "frutilla": {
         "alimento": "Frutilla",
-        "intentos": 5,
-        "correctos": 5,
+        "intentos": 6,
+        "correctos": 6,
         "fallas": 0,
         "corregidos": 0
     },
@@ -29,6 +29,27 @@
     },
     "kiwi": {
         "alimento": "Kiwi",
+        "intentos": 1,
+        "correctos": 1,
+        "fallas": 0,
+        "corregidos": 0
+    },
+    "durazno": {
+        "alimento": "Durazno",
+        "intentos": 10,
+        "correctos": 8,
+        "fallas": 2,
+        "corregidos": 2
+    },
+    "plátano": {
+        "alimento": "Plátano",
+        "intentos": 4,
+        "correctos": 3,
+        "fallas": 1,
+        "corregidos": 1
+    },
+    "naranja": {
+        "alimento": "Naranja",
         "intentos": 1,
         "correctos": 1,
         "fallas": 0,

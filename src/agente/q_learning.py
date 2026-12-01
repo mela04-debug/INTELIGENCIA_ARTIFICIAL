@@ -1,4 +1,4 @@
-import json
+import random
 
 from src.almacenamiento.memoria_agente import MemoriaAgente
 
@@ -15,12 +15,38 @@ class AgenteQLearning:
     Los valores Q se guardan en SQLite.
     """
 
-    def __init__(self, memoria=None, tasa_aprendizaje=0.2):
+    def __init__(
+        self,
+        memoria=None,
+        tasa_aprendizaje=0.2,
+        epsilon=0.0,
+        epsilon_minimo=0.05,
+        decaimiento_epsilon=0.995,
+    ):
+        """
+        epsilon: probabilidad de EXPLORAR (elegir una acción al azar).
+                 0.0 = nunca explora (uso normal / demo con el usuario).
+                 Para entrenar se recomienda 0.3 con decaimiento.
+        """
         self.memoria = memoria or MemoriaAgente()
         self.tasa_aprendizaje = float(tasa_aprendizaje)
 
         if not 0 < self.tasa_aprendizaje <= 1:
             raise ValueError("La tasa de aprendizaje debe estar entre 0 y 1.")
+
+        self.epsilon = float(epsilon)
+        self.epsilon_minimo = float(epsilon_minimo)
+        self.decaimiento_epsilon = float(decaimiento_epsilon)
+
+        if not 0 <= self.epsilon <= 1:
+            raise ValueError("epsilon debe estar entre 0 y 1.")
+        if not 0 <= self.epsilon_minimo <= 1:
+            raise ValueError("epsilon_minimo debe estar entre 0 y 1.")
+        if not 0 < self.decaimiento_epsilon <= 1:
+            raise ValueError("decaimiento_epsilon debe estar entre 0 y 1.")
+
+        # True si la última predicción fue exploración (acción al azar).
+        self.ultima_fue_exploracion = False
 
         self.acciones = [
             "Buen estado",
@@ -95,7 +121,36 @@ class AgenteQLearning:
 
         return (ordenados[0] - ordenados[1]) >= margen
 
-    def predecir(self, estado_visual, alimento_detectado=None):
+    def decidir_accion(self, valores, explorar=None):
+        """
+        Política ε-greedy.
+        - Con probabilidad epsilon: EXPLORA (acción al azar).
+        - Si no: EXPLOTA (acción con mayor valor Q).
+        explorar=False fuerza explotar (útil para evaluar sin azar).
+        """
+        usar_exploracion = (
+            self.epsilon > 0 if explorar is None else bool(explorar)
+        )
+
+        if usar_exploracion and random.random() < self.epsilon:
+            self.ultima_fue_exploracion = True
+            return random.choice(self.acciones)
+
+        self.ultima_fue_exploracion = False
+        return max(
+            self.acciones,
+            key=lambda accion: valores.get(accion, 0.0)
+        )
+
+    def decaer_epsilon(self):
+        """Reduce epsilon: explora mucho al inicio y poco al final."""
+        self.epsilon = max(
+            self.epsilon_minimo,
+            self.epsilon * self.decaimiento_epsilon
+        )
+        return self.epsilon
+
+    def predecir(self, estado_visual, alimento_detectado=None, explorar=None):
         sin_alimento = alimento_detectado is None
 
         if sin_alimento:
@@ -110,10 +165,7 @@ class AgenteQLearning:
             alimento_clave
         )
 
-        mejor_accion = max(
-            self.acciones,
-            key=lambda accion: valores.get(accion, 0.0)
-        )
+        mejor_accion = self.decidir_accion(valores, explorar)
 
         if sin_alimento:
             return estado_visual, mejor_accion
