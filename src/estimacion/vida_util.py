@@ -1,3 +1,5 @@
+import unicodedata
+
 # Rangos de conservación de referencia (en días) por alimento.
 # Son valores aproximados con almacenamiento refrigerado o fresco;
 # deben contrastarse con fuentes confiables (FAO, USDA, etc.) en el informe.
@@ -32,6 +34,15 @@ VIDA_UTIL_REFERENCIA = {
     "Sandía": (5, 7),
     "Limón": (14, 21),
     "Higo": (2, 3),
+    "Apio": (7, 14),
+    "Perejil": (5, 10),
+    "Pan": (3, 5),
+}
+
+# Nombres alternativos que el usuario puede escribir.
+ALIAS_ALIMENTOS = {
+    "platano": "banana",
+    "fresa": "frutilla",
 }
 
 VIDA_UTIL_POR_DEFECTO = (3, 7)
@@ -61,7 +72,7 @@ def estimar_vida_util(
     dias_maximos = max(0, vida_util_max - dias_almacenado)
 
     # Generar alerta según el resultado y el estado visual
-    if estado_visual == "Podrido":
+    if estado_visual in ("Podrido", "Mal estado", "En mal estado"):
         dias_minimos = 0
         dias_maximos = 0
         alerta = "Descartar: se detectaron señales visuales de deterioro."
@@ -90,23 +101,27 @@ def estimar_vida_util(
     }
 
 
-def estimar_desde_imagen(tipo_alimento, estado_visual):
-    """
-    Estima la vida útil solo con lo que se obtiene de la foto:
-    el tipo de alimento (red neuronal) y su estado (agente).
-    No requiere que el usuario ingrese ninguna fecha.
-    """
+def _normalizar(texto):
+    """Minúsculas, sin acentos y sin espacios extra, para comparar nombres."""
+    base = unicodedata.normalize("NFD", " ".join(str(texto).split()))
+    return "".join(c for c in base if unicodedata.category(c) != "Mn").casefold()
 
-    minimo, maximo = VIDA_UTIL_REFERENCIA.get(
-        tipo_alimento,
-        VIDA_UTIL_POR_DEFECTO
-    )
 
-    return estimar_vida_util(
-        tipo_alimento=tipo_alimento,
-        dias_almacenado=0,
-        vida_util_min=minimo,
-        vida_util_max=maximo,
-        estado_visual=estado_visual,
-        almacenamiento="Refrigerado"
-    )
+_INDICE_REFERENCIA = {
+    _normalizar(nombre): rango for nombre, rango in VIDA_UTIL_REFERENCIA.items()
+}
+
+
+def obtener_rango_vida_util(nombre_alimento):
+    """
+    Devuelve (min, max, conocido) según el NOMBRE escrito por el usuario.
+    Ignora acentos y mayúsculas ('platano' = 'Plátano'). Si el alimento no
+    está en la tabla, usa el rango genérico y conocido=False.
+    """
+    clave = _normalizar(nombre_alimento)
+    clave = ALIAS_ALIMENTOS.get(clave, clave)
+    if clave in _INDICE_REFERENCIA:
+        minimo, maximo = _INDICE_REFERENCIA[clave]
+        return minimo, maximo, True
+    minimo, maximo = VIDA_UTIL_POR_DEFECTO
+    return minimo, maximo, False

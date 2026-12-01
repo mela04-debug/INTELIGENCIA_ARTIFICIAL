@@ -4,12 +4,12 @@ import numpy as np
 def analizar_imagen(ruta_imagen):
     """
     Analiza la imagen y extrae características abstractas de color y textura.
-    En lugar de guardar píxeles, devuelve un diccionario con categorías genéricas
+    En lugar de guardar píxeles, devuelve un texto con categorías genéricas
     para que el agente Q-Learning aprenda patrones aplicables a diferentes frutas.
     """
     imagen = cv2.imread(ruta_imagen)
     if imagen is None:
-        return {"tono": "desconocido", "manchas": "desconocido", "textura": "desconocida"}
+        raise ValueError(f"No se pudo cargar la imagen: {ruta_imagen}")
 
     # Redimensionar para homogeneizar el análisis y acelerar el proceso
     imagen = cv2.resize(imagen, (224, 224))
@@ -58,3 +58,54 @@ def analizar_imagen(ruta_imagen):
         
     # Retornamos el estado abstracto al agente
     return f"{tono}_{manchas}_{textura}"
+
+def obtener_imagenes_procesamiento(ruta_imagen):
+    """
+    Obtiene la imagen original y sus componentes visuales:
+    RGB, canales individuales y escala de grises.
+
+    No interviene en el diagnóstico del agente.
+    """
+    imagen_bgr = cv2.imread(str(ruta_imagen), cv2.IMREAD_COLOR)
+
+    if imagen_bgr is None:
+        raise ValueError(f"No se pudo cargar la imagen: {ruta_imagen}")
+
+    # OpenCV carga las imágenes en formato BGR.
+    # Convertimos a RGB para mantener el orden correcto de los canales.
+    imagen_rgb = cv2.cvtColor(imagen_bgr, cv2.COLOR_BGR2RGB)
+
+    # Extraemos cada canal de color individualmente.
+    canal_r = imagen_rgb[:, :, 0]
+    visual_r = np.zeros_like(imagen_rgb)
+    visual_r[:, :, 0] = canal_r
+
+    canal_g = imagen_rgb[:, :, 1]
+    visual_g = np.zeros_like(imagen_rgb)
+    visual_g[:, :, 1] = canal_g
+
+    canal_b = imagen_rgb[:, :, 2]
+    visual_b = np.zeros_like(imagen_rgb)
+    visual_b[:, :, 2] = canal_b
+
+    # Conversión a escala de grises.
+    imagen_gris = cv2.cvtColor(imagen_bgr, cv2.COLOR_BGR2GRAY)
+
+    alto, ancho = imagen_rgb.shape[:2]
+
+    return {
+        "imagen_rgb": imagen_rgb,
+        "visual_r": visual_r,
+        "visual_g": visual_g,
+        "visual_b": visual_b,
+        "canal_r": canal_r,
+        "canal_g": canal_g,
+        "canal_b": canal_b,
+        "imagen_gris": imagen_gris,
+        "ancho": ancho,
+        "alto": alto,
+        "media_r": float(np.mean(canal_r)),
+        "media_g": float(np.mean(canal_g)),
+        "media_b": float(np.mean(canal_b)),
+        "media_gris": float(np.mean(imagen_gris))
+    }
