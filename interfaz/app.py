@@ -2,6 +2,7 @@ import sys
 import hashlib
 import shutil
 import re
+import unicodedata
 from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
@@ -15,29 +16,9 @@ from src.vision.reconocimiento import ReconocedorAlimentos
 from src.vision.procesamiento import analizar_imagen, obtener_imagenes_procesamiento
 from src.agente.q_learning import AgenteQLearning
 from src.agente.estadisticas_entrenamiento import EstadisticasEntrenamiento
-from src.estimacion.vida_util import estimar_vida_util
+from src.estimacion.vida_util import estimar_vida_util, obtener_rango_vida_util
 from src.almacenamiento.memoria_agente import MemoriaAgente
 from src.entrenamiento.gestor_entrenamiento import GestorEntrenamiento
-
-RANGOS_REFERENCIA = {
-    "manzana": (7, 14),
-    "platano": (3, 7),
-    "plátano": (3, 7),
-    "banana": (3, 7),
-    "frutilla": (2, 4),
-    "fresa": (2, 4),
-    "naranja": (10, 21),
-    "tomate": (4, 7),
-    "pan": (3, 5),
-    "cebolla": (30, 60),
-    "limon": (10, 14),
-    "limón": (10, 14),
-    "zanahoria": (21, 28),
-    "apio": (7, 14),
-    "perejil": (5, 10),
-    "espinaca": (3, 5),
-    "lechuga": (5, 10)
-}
 
 COLORES = {
     "fondo": "#F8FAFC",
@@ -68,11 +49,11 @@ class AplicacionAlimentos:
         self.imagen_tk = None
         self.estado_actual = None
         self.diagnostico_actual = None
-        self.alimento_ia_original = None
         self.feedback_registrado = False
         self.embedding_actual = None
+        self.alimento_actual = None
 
-        # Lista inicial dinámica (irá creciendo con los nombres que tú escribas)
+        # Sugerencias para el campo de nombre (crece con los nombres que el usuario escriba)
         self.opciones_alimentos = [
             "Manzana", "Plátano", "Naranja", "Tomate", "Frutilla",
             "Cebolla", "Limón", "Zanahoria", "Mango", "Piña", "Pera",
@@ -442,7 +423,7 @@ class AplicacionAlimentos:
         header.pack(fill="x", padx=45, pady=(24, 14))
 
         tk.Label(header, text="Detección de Alimentos", font=("Segoe UI", 22, "bold"), fg=COLORES["texto_principal"], bg=COLORES["fondo"]).pack(anchor="w")
-        tk.Label(header, text="Clasificación visual, estimación de vida útil y aprendizaje por refuerzo", font=("Segoe UI", 10), fg=COLORES["texto_secundario"], bg=COLORES["fondo"]).pack(anchor="w", pady=(2, 0))
+        tk.Label(header, text="Evaluación visual del estado, estimación de vida útil y aprendizaje por refuerzo", font=("Segoe UI", 10), fg=COLORES["texto_secundario"], bg=COLORES["fondo"]).pack(anchor="w", pady=(2, 0))
 
         card_visor = self.crear_tarjeta(self.contenido_frame, pady=(0, 14))
         self.contenedor_imagen = tk.Frame(card_visor, width=380, height=220, bg=COLORES["neutro_bg"], highlightbackground=COLORES["borde"], highlightthickness=1)
@@ -452,11 +433,22 @@ class AplicacionAlimentos:
         self.panel_imagen = tk.Label(self.contenedor_imagen, text="Selecciona una fotografía del alimento", font=("Segoe UI", 10), fg=COLORES["texto_secundario"], bg=COLORES["neutro_bg"])
         self.panel_imagen.pack(expand=True, fill="both")
 
+        fila_nombre = tk.Frame(card_visor, bg=COLORES["tarjeta"])
+        fila_nombre.pack(pady=(0, 12))
+        tk.Label(fila_nombre, text="Alimento:", font=("Segoe UI", 10, "bold"), fg=COLORES["texto_principal"], bg=COLORES["tarjeta"]).pack(side="left", padx=(0, 8))
+        self.nombre_alimento = tk.StringVar()
+        self.entrada_alimento = ttk.Combobox(fila_nombre, textvariable=self.nombre_alimento, values=self.opciones_alimentos, state="normal", style="Modern.TCombobox", width=22, font=("Segoe UI", 10))
+        self.entrada_alimento.pack(side="left")
+        self.entrada_alimento.bind("<Return>", lambda e: self.analizar_alimento())
+
         botones_visor = tk.Frame(card_visor, bg=COLORES["tarjeta"])
         botones_visor.pack()
 
         self.boton_imagen = tk.Button(botones_visor, text="Cargar imagen", font=("Segoe UI", 10, "bold"), fg="#FFFFFF", bg=COLORES["primario"], relief="flat", cursor="hand2", padx=20, pady=8, command=self.seleccionar_imagen)
         self.boton_imagen.pack(side="left", padx=10)
+
+        self.boton_analizar = tk.Button(botones_visor, text="Analizar estado", font=("Segoe UI", 10, "bold"), fg="#FFFFFF", bg=COLORES["texto_principal"], relief="flat", cursor="hand2", padx=20, pady=8, command=self.analizar_alimento)
+        self.boton_analizar.pack(side="left", padx=10)
 
         self.boton_limpiar = tk.Button(botones_visor, text="🗑️ Limpiar y subir otra", font=("Segoe UI", 10, "bold"), fg=COLORES["texto_principal"], bg=COLORES["borde"], relief="flat", cursor="hand2", padx=20, pady=8, command=self.limpiar_interfaz)
         self.boton_limpiar.pack(side="left", padx=10)
@@ -477,8 +469,8 @@ class AplicacionAlimentos:
         self.diagnostico_var = tk.StringVar(value="--")
         self.vida_util_var = tk.StringVar(value="--")
 
-        self._crear_dato(grid_metricas, "Alimento detectado", self.alimento_var, 0, 0)
-        self._crear_dato(grid_metricas, "Confianza del modelo", self.confianza_var, 0, 1)
+        self._crear_dato(grid_metricas, "Alimento (ingresado)", self.alimento_var, 0, 0)
+        self._crear_dato(grid_metricas, "Confianza de la memoria visual", self.confianza_var, 0, 1)
         self._crear_dato(grid_metricas, "Estado sanitario", self.diagnostico_var, 1, 0)
         self._crear_dato(grid_metricas, "Vida útil estimada", self.vida_util_var, 1, 1)
 
@@ -490,29 +482,24 @@ class AplicacionAlimentos:
 
         card_feedback = self.crear_tarjeta(self.contenido_frame, pady=(0, 28))
         tk.Label(card_feedback, text="ENTRENAMIENTO POR REFUERZO (Q-LEARNING)", font=("Segoe UI", 9, "bold"), fg=COLORES["texto_secundario"], bg=COLORES["tarjeta"]).pack(anchor="w", pady=(0, 4))
-        tk.Label(card_feedback, text="¿El diagnóstico y el alimento son correctos?", font=("Segoe UI", 10), fg=COLORES["texto_principal"], bg=COLORES["tarjeta"]).pack(anchor="w", pady=(0, 12))
+        tk.Label(card_feedback, text="¿El estado diagnosticado es correcto?", font=("Segoe UI", 10), fg=COLORES["texto_principal"], bg=COLORES["tarjeta"]).pack(anchor="w", pady=(0, 12))
 
         botones_frame = tk.Frame(card_feedback, bg=COLORES["tarjeta"])
         botones_frame.pack(anchor="w")
 
-        self.boton_correcto = tk.Button(botones_frame, text="✓  Todo Correcto (+1)", font=("Segoe UI", 10, "bold"), fg=COLORES["exito_fg"], bg=COLORES["exito_bg"], relief="flat", cursor="hand2", padx=18, pady=7, command=self.confirmar_diagnostico, state="disabled")
+        self.boton_correcto = tk.Button(botones_frame, text="✓  Estado correcto (+1)", font=("Segoe UI", 10, "bold"), fg=COLORES["exito_fg"], bg=COLORES["exito_bg"], relief="flat", cursor="hand2", padx=18, pady=7, command=self.confirmar_diagnostico, state="disabled")
         self.boton_correcto.pack(side="left", padx=(0, 10))
 
-        self.boton_corregir = tk.Button(botones_frame, text="✕  Corregir a la IA (-1)", font=("Segoe UI", 10, "bold"), fg=COLORES["peligro_fg"], bg=COLORES["peligro_bg"], relief="flat", cursor="hand2", padx=18, pady=7, command=self.mostrar_correccion, state="disabled")
+        self.boton_corregir = tk.Button(botones_frame, text="✕  Corregir estado (-1)", font=("Segoe UI", 10, "bold"), fg=COLORES["peligro_fg"], bg=COLORES["peligro_bg"], relief="flat", cursor="hand2", padx=18, pady=7, command=self.mostrar_correccion, state="disabled")
         self.boton_corregir.pack(side="left")
 
         self.correccion_frame = tk.Frame(card_feedback, bg=COLORES["tarjeta"])
-        self.fruta_seleccionada = tk.StringVar()
         self.estado_seleccionado = tk.StringVar()
 
-        tk.Label(self.correccion_frame, text="Elige de la lista o ESCRIBE el nombre nuevo del alimento y su estado:", font=("Segoe UI", 9, "bold"), fg=COLORES["primario"], bg=COLORES["tarjeta"]).pack(anchor="w", pady=(12, 4))
+        tk.Label(self.correccion_frame, text="Indica el estado real del alimento:", font=("Segoe UI", 9, "bold"), fg=COLORES["primario"], bg=COLORES["tarjeta"]).pack(anchor="w", pady=(12, 4))
 
         fila_corr = tk.Frame(self.correccion_frame, bg=COLORES["tarjeta"])
         fila_corr.pack(anchor="w")
-
-        # CAMBIO CLAVE: state="normal" para permitir escribir nombres nuevos
-        self.lista_frutas = ttk.Combobox(fila_corr, textvariable=self.fruta_seleccionada, values=self.opciones_alimentos, state="normal", style="Modern.TCombobox", width=18, font=("Segoe UI", 10))
-        self.lista_frutas.pack(side="left", padx=(0, 10))
 
         self.lista_estados = ttk.Combobox(fila_corr, textvariable=self.estado_seleccionado, values=["Buen estado", "Mal estado"], state="readonly", style="Modern.TCombobox", width=15, font=("Segoe UI", 10))
         self.lista_estados.pack(side="left", padx=(0, 10))
@@ -547,12 +534,12 @@ class AplicacionAlimentos:
 
         tk.Frame(card_info, height=1, bg=COLORES["borde"]).pack(fill="x", pady=20)
 
-        tk.Label(card_info, text="CÓDIGO DE MEMORIA (El que se guarda en su JSON):", font=("Segoe UI", 9, "bold"), fg=COLORES["texto_secundario"], bg=COLORES["tarjeta"]).pack(anchor="w", pady=(0, 5))
+        tk.Label(card_info, text="PATRÓN VISUAL DE LA IMAGEN (se guarda junto al aprendizaje en SQLite):", font=("Segoe UI", 9, "bold"), fg=COLORES["texto_secundario"], bg=COLORES["tarjeta"]).pack(anchor="w", pady=(0, 5))
 
         lbl_patron = tk.Label(card_info, textvariable=self.patron_var, font=("Consolas", 11, "bold"), fg=COLORES["exito_fg"], bg=COLORES["exito_bg"], padx=15, pady=10)
         lbl_patron.pack(fill="x", pady=(5, 10))
 
-        texto_explicativo = "Al corregir a la IA en la pestaña anterior (incluso si escribes un nombre nuevo), el agente guarda esa asociación en su JSON para aplicarla en futuros análisis."
+        texto_explicativo = "Cuando confirmas o corriges el estado en la pestaña anterior, el agente guarda este patrón y el embedding de la imagen en su base de datos (SQLite) junto con el alimento que escribiste. Así aprende a reconocer el estado de ese alimento en futuros análisis."
         msg = tk.Message(card_info, text=texto_explicativo, font=("Segoe UI", 9), fg=COLORES["texto_secundario"], bg=COLORES["tarjeta"], width=600)
         msg.pack(anchor="w")
 
@@ -662,7 +649,7 @@ class AplicacionAlimentos:
     def cargar_modelo(self):
         try:
             self.reconocedor = ReconocedorAlimentos()
-            self.estado_texto.set("Modelo listo · Selecciona una imagen para analizar")
+            self.estado_texto.set("Extractor visual listo · Escribe el alimento y carga una imagen")
             self.boton_imagen.config(state="normal")
         except Exception as error:
             self.estado_texto.set("Error al cargar el modelo de reconocimiento.")
@@ -675,7 +662,27 @@ class AplicacionAlimentos:
         self.ruta_imagen = Path(ruta)
         self.mostrar_imagen()
         self.actualizar_vista_procesamiento()
-        self.analizar_alimento()
+        if self.nombre_alimento.get().strip():
+            self.analizar_alimento()
+        else:
+            self.estado_texto.set("Escribe el nombre del alimento y pulsa «Analizar estado».")
+            self.alerta_texto.set("En espera del nombre del alimento.")
+
+    @staticmethod
+    def _sin_acentos(texto):
+        base = unicodedata.normalize("NFD", str(texto))
+        return "".join(c for c in base if unicodedata.category(c) != "Mn").casefold()
+
+    def normalizar_nombre_alimento(self, texto):
+        """Limpia el nombre escrito y lo une con uno existente si solo difiere en acentos/mayúsculas."""
+        nombre = " ".join(str(texto).split())
+        if not nombre:
+            return ""
+        clave = self._sin_acentos(nombre)
+        for existente in self.opciones_alimentos:
+            if self._sin_acentos(existente) == clave:
+                return existente
+        return nombre[0].upper() + nombre[1:].lower()
 
     def limpiar_interfaz(self):
         self.ruta_imagen = None
@@ -698,14 +705,14 @@ class AplicacionAlimentos:
     def limpiar_resultados(self):
         self.estado_actual = None
         self.diagnostico_actual = None
-        self.alimento_ia_original = None
         self.feedback_registrado = False
         self.embedding_actual = None
+        self.alimento_actual = None
         self.alimento_var.set("--")
         self.confianza_var.set("--")
         self.diagnostico_var.set("--")
         self.vida_util_var.set("--")
-        self.alerta_texto.set("Analizando...")
+        self.alerta_texto.set("En espera de análisis.")
         self.banner_alerta.config(bg=COLORES["neutro_bg"])
         self.label_alerta.config(bg=COLORES["neutro_bg"], fg=COLORES["texto_secundario"])
         self.mensaje_texto.set("")
@@ -724,68 +731,94 @@ class AplicacionAlimentos:
         self.imagen_tk = ImageTk.PhotoImage(imagen)
         self.panel_imagen.config(image=self.imagen_tk, text="")
 
-    def actualizar_vida_util(self, alimento, diagnostico):
-        clave = alimento.lower().strip()
-        # Si escribiste un alimento nuevo que no está en RANGOS_REFERENCIA, usa (5, 10) días por defecto
-        vida_min, vida_max = RANGOS_REFERENCIA.get(clave, (5, 10))
-
-        es_malo = diagnostico.lower().strip() == "mal estado"
-        estado_visual = "En mal estado" if es_malo else "Buen estado"
-
-        estimacion = estimar_vida_util(tipo_alimento=alimento, dias_almacenado=0, vida_util_min=vida_min, vida_util_max=vida_max, estado_visual=estado_visual, almacenamiento="Ambiente")
-
-        if es_malo:
-            self.vida_util_var.set("0 días (No apto)")
-        else:
-            self.vida_util_var.set(f"{estimacion['dias_restantes_min']} a {estimacion['dias_restantes_max']} días (Ambiente)")
+    def actualizar_vida_util(self, alimento, diagnostico=None):
+        """
+        La vida útil depende SOLO del nombre escrito por el usuario.
+        El estado (foto) no cambia los días: solo ajusta el mensaje de alerta.
+        """
+        vida_min, vida_max, conocido = obtener_rango_vida_util(alimento)
+        estimacion = estimar_vida_util(
+            tipo_alimento=alimento, dias_almacenado=0,
+            vida_util_min=vida_min, vida_util_max=vida_max,
+            estado_visual="Buen estado", almacenamiento="Refrigerado"
+        )
+        sufijo = "referencia" if conocido else "rango genérico"
+        self.vida_util_var.set(f"{estimacion['dias_restantes_min']} a {estimacion['dias_restantes_max']} días ({sufijo})")
 
         nivel = estimacion["nivel_alerta"]
-        self.alerta_texto.set(f"{nivel} · {estimacion['alerta']}")
+        alerta = estimacion["alerta"]
+        if diagnostico == "Mal estado":
+            nivel = "URGENTE"
+            alerta = "Descartar: se detectaron señales visuales de deterioro."
+        elif diagnostico not in ("Buen estado", "Mal estado"):
+            nivel = "SIN ESTADO"
+            alerta = f"Vida útil según el nombre. Aún no hay ejemplos de {alimento}: indica su estado real para que la IA aprenda."
+        if not conocido:
+            alerta += " (Alimento sin referencia propia: se usa un rango genérico.)"
+        self.alerta_texto.set(f"{nivel} · {alerta}")
 
         bg, fg = COLORES["exito_bg"], COLORES["exito_fg"]
         if nivel == "URGENTE": bg, fg = COLORES["peligro_bg"], COLORES["peligro_fg"]
         elif nivel == "PRECAUCIÓN": bg, fg = COLORES["alerta_bg"], COLORES["alerta_fg"]
+        elif nivel == "SIN ESTADO": bg, fg = COLORES["neutro_bg"], COLORES["texto_secundario"]
 
         self.banner_alerta.config(bg=bg)
         self.label_alerta.config(bg=bg, fg=fg)
 
     def analizar_alimento(self):
+        if not self.ruta_imagen:
+            messagebox.showinfo("Falta la imagen", "Primero carga una fotografía del alimento.")
+            return
+        alimento = self.normalizar_nombre_alimento(self.nombre_alimento.get())
+        if not alimento:
+            messagebox.showwarning("Falta el nombre", "Escribe el nombre de la fruta o verdura antes de analizar.")
+            self.entrada_alimento.focus_set()
+            return
+        if self.reconocedor is None:
+            messagebox.showwarning("Modelo no listo", "Espera a que el extractor visual termine de cargar.")
+            return
+
         try:
+            self.limpiar_resultados()
+            self.alerta_texto.set("Analizando...")
             self.estado_texto.set("Procesando imagen...")
-            identificacion = self.reconocedor.reconocer(self.ruta_imagen)
+            self.ventana.update_idletasks()
 
-            if not identificacion["identificado"]:
-                self.alerta_texto.set("Confianza insuficiente para identificar.")
-                self.estado_texto.set("Intenta con una fotografía más clara.")
-                return
+            if alimento not in self.opciones_alimentos:
+                self.opciones_alimentos.append(alimento)
+                self.entrada_alimento["values"] = self.opciones_alimentos
+            self.nombre_alimento.set(alimento)
+            self.alimento_actual = alimento
 
-            alimento_raw = identificacion["alimento"].capitalize()
-            self.alimento_ia_original = alimento_raw
-
+            # Visión por computadora: patrón visual (OpenCV) + embedding (MobileNetV3).
             caracteristicas = analizar_imagen(str(self.ruta_imagen))
             self.embedding_actual = self.reconocedor.extraer_caracteristicas(str(self.ruta_imagen))
 
-            # La memoria visual busca ejemplos previamente confirmados. Q-Learning
-            # sirve como respaldo si no hay coincidencia visual suficiente.
-            pred_visual = self.gestor_entrenamiento.visual.predecir(
-                alimento_raw, self.embedding_actual
-            )
-            estado, diagnostico, alimento_aprendido = self.agente.predecir(
-                caracteristicas, alimento_raw
-            )
-            if pred_visual.get("estado") in ("Buen estado", "Mal estado"):
+            # La memoria visual busca ejemplos confirmados del mismo alimento.
+            # Q-Learning sirve como respaldo si no hay coincidencia visual suficiente.
+            pred_visual = self.gestor_entrenamiento.visual.predecir(alimento, self.embedding_actual)
+            estado, diagnostico, _ = self.agente.predecir(caracteristicas, alimento)
+            valores_q = self.agente.obtener_valores(caracteristicas, alimento)
+
+            hay_visual = pred_visual.get("estado") in ("Buen estado", "Mal estado")
+            sin_datos = (not hay_visual) and len(set(valores_q.values())) == 1
+
+            if hay_visual:
                 diagnostico = pred_visual["estado"]
                 estado = caracteristicas
+                self.confianza_var.set(f"{pred_visual['confianza'] * 100:.2f}%")
+            elif sin_datos:
+                diagnostico = "Sin datos suficientes"
+                estado = caracteristicas
+                self.confianza_var.set("Sin ejemplos similares")
+            else:
+                self.confianza_var.set("Sin ejemplos similares")
 
             self.estado_actual = estado
             self.diagnostico_actual = diagnostico
 
-            self.alimento_var.set(alimento_aprendido)
-            self.confianza_var.set(f"{identificacion['confianza'] * 100:.2f}%")
+            self.alimento_var.set(alimento)
             self.diagnostico_var.set(diagnostico)
-
-            self.actualizar_vida_util(alimento_aprendido, diagnostico)
-
             self.patron_var.set(estado)
 
             if "color_muy_oscuro" in estado: tono = "Muy oscuro"
@@ -806,9 +839,16 @@ class AplicacionAlimentos:
             self.manchas_var.set(manchas)
             self.textura_var.set(textura)
 
-            self.estado_texto.set("Análisis completado. ¿Es correcto?")
-            self.boton_correcto.config(state="normal")
-            self.boton_corregir.config(state="normal")
+            if sin_datos:
+                # Sin ejemplos previos: no se inventa un diagnóstico, se pide el estado real.
+                self.actualizar_vida_util(alimento, None)
+                self.estado_texto.set("La IA no tiene datos de este alimento · elige el estado real.")
+                self.mostrar_correccion()
+            else:
+                self.actualizar_vida_util(alimento, diagnostico)
+                self.estado_texto.set("Análisis completado. ¿El estado es correcto?")
+                self.boton_correcto.config(state="normal")
+                self.boton_corregir.config(state="normal")
 
         except Exception as error:
             messagebox.showerror("Error", str(error))
@@ -834,7 +874,7 @@ class AplicacionAlimentos:
             if not self.ruta_imagen or not self.reconocedor:
                 raise RuntimeError("No hay imagen/modelo disponible para guardar aprendizaje visual.")
             embedding = self.embedding_actual or self.reconocedor.extraer_caracteristicas(str(self.ruta_imagen))
-            alimento = self.alimento_var.get().strip()
+            alimento = self.alimento_actual
             imagen_aprendizaje = self.guardar_imagen_aprendizaje(alimento, self.diagnostico_actual, self.ruta_imagen)
             self.gestor_entrenamiento.registrar_confirmacion(
                 alimento, self.diagnostico_actual, embedding, imagen=imagen_aprendizaje,
@@ -848,44 +888,54 @@ class AplicacionAlimentos:
 
     def mostrar_correccion(self):
         if self.feedback_registrado: return
-        self.fruta_seleccionada.set(self.alimento_var.get())
-        self.estado_seleccionado.set(self.diagnostico_var.get())
+        # Si la IA diagnosticó, se propone el estado contrario; si no tenía datos, se deja vacío.
+        if self.diagnostico_actual == "Mal estado":
+            sugerido = "Buen estado"
+        elif self.diagnostico_actual == "Buen estado":
+            sugerido = "Mal estado"
+        else:
+            sugerido = ""
+        self.estado_seleccionado.set(sugerido)
         self.correccion_frame.pack(fill="x", pady=(4, 0))
 
     def guardar_correccion(self):
-        fruta_real = self.fruta_seleccionada.get().strip().capitalize()
+        if self.feedback_registrado: return
         estado_real = self.estado_seleccionado.get().strip()
+        alimento = self.alimento_actual
+        tenia_prediccion = self.diagnostico_actual in ("Buen estado", "Mal estado")
 
-        if not fruta_real or not estado_real:
-            messagebox.showwarning("Atención", "Escribe o selecciona el alimento y su estado real.")
+        if not alimento or not estado_real:
+            messagebox.showwarning("Atención", "Selecciona el estado real del alimento.")
+            return
+        if tenia_prediccion and estado_real == self.diagnostico_actual:
+            messagebox.showinfo("Sin cambios", "Elegiste el mismo estado que diagnosticó la IA. Usa «Estado correcto» para confirmarlo.")
             return
 
-        # Si escribiste un nombre nuevo, lo agregamos automáticamente al menú desplegable para el futuro
-        if fruta_real not in self.opciones_alimentos:
-            self.opciones_alimentos.append(fruta_real)
-            self.lista_frutas['values'] = self.opciones_alimentos
-
-        # Extrae el embedding y registra correccion, experiencia Q y memoria visual en SQLite.
+        # Registra el aprendizaje: experiencia Q, valor Q y memoria visual en SQLite.
         try:
             if not self.ruta_imagen or not self.reconocedor:
                 raise RuntimeError("No hay imagen/modelo disponible para guardar aprendizaje visual.")
             embedding = self.embedding_actual or self.reconocedor.extraer_caracteristicas(str(self.ruta_imagen))
-            imagen_aprendizaje = self.guardar_imagen_aprendizaje(fruta_real, estado_real, self.ruta_imagen)
+            imagen_aprendizaje = self.guardar_imagen_aprendizaje(alimento, estado_real, self.ruta_imagen)
             self.gestor_entrenamiento.registrar_confirmacion(
-                fruta_real, estado_real, embedding, imagen=imagen_aprendizaje,
-                estado_visual=self.estado_actual, prediccion=self.diagnostico_actual
+                alimento, estado_real, embedding, imagen=imagen_aprendizaje,
+                estado_visual=self.estado_actual,
+                prediccion=self.diagnostico_actual if tenia_prediccion else None
             )
         except Exception as error:
             messagebox.showerror("No se pudo guardar", str(error))
             return
 
-        self.estadisticas.registrar(fruta_real, correcto=False)
+        if tenia_prediccion:
+            self.estadisticas.registrar(alimento, correcto=False)
         self.actualizar_vista_entrenamiento()
-        self.alimento_var.set(fruta_real)
         self.diagnostico_var.set(estado_real)
-        self.actualizar_vida_util(fruta_real, estado_real)
+        self.actualizar_vida_util(alimento, estado_real)
 
-        self.finalizar_feedback(f"✕ IA Corregida: Aprendió '{fruta_real}' en '{estado_real}'.")
+        if tenia_prediccion:
+            self.finalizar_feedback(f"✕ IA corregida: '{alimento}' aprendió el estado '{estado_real}'.")
+        else:
+            self.finalizar_feedback(f"✓ Primer ejemplo guardado: '{alimento}' como '{estado_real}'.")
 
     def finalizar_feedback(self, mensaje):
         self.feedback_registrado = True
