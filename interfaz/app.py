@@ -15,6 +15,7 @@ sys.path.insert(0, str(PROYECTO))
 from src.vision.reconocimiento import ReconocedorAlimentos
 from src.vision.procesamiento import analizar_imagen, obtener_imagenes_procesamiento
 from src.agente.q_learning import AgenteQLearning
+from src.agente.decision_combinada import combinar_decision
 from src.agente.estadisticas_entrenamiento import EstadisticasEntrenamiento
 from src.estimacion.vida_util import estimar_vida_util, obtener_rango_vida_util
 from src.almacenamiento.memoria_agente import MemoriaAgente
@@ -801,17 +802,22 @@ class AplicacionAlimentos:
             estado, diagnostico, _ = self.agente.predecir(caracteristicas, alimento)
             valores_q = self.agente.obtener_valores(caracteristicas, alimento)
 
-            hay_visual = pred_visual.get("estado") in ("Buen estado", "Mal estado")
             hay_q = self.agente.hay_decision(valores_q)
             sin_datos = False
 
-            if hay_visual:
-                diagnostico = pred_visual["estado"]
+            # Decisión combinada: la memoria visual y el Q-Learning votan con peso
+            # y el Q-Learning puede cambiar el diagnóstico final.
+            decision = combinar_decision(pred_visual, valores_q, hay_q)
+
+            if decision is not None:
+                diagnostico, confianza, fuente = decision
                 estado = caracteristicas
-                self.confianza_var.set(f"Memoria visual · {pred_visual['confianza'] * 100:.1f}%")
-            elif hay_q:
-                estado = caracteristicas
-                self.confianza_var.set("Q-Learning de este alimento")
+                etiquetas = {
+                    "visual+q": "Memoria visual + Q-Learning",
+                    "visual": "Memoria visual",
+                    "q": "Q-Learning de este alimento",
+                }
+                self.confianza_var.set(f"{etiquetas[fuente]} · {confianza * 100:.1f}%")
             else:
                 estado = caracteristicas
                 pred_general = self.gestor_entrenamiento.visual.predecir_general(self.embedding_actual)
