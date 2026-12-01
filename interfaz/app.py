@@ -687,6 +687,7 @@ class AplicacionAlimentos:
     def limpiar_interfaz(self):
         self.ruta_imagen = None
         self.imagen_tk = None
+        self.nombre_alimento.set("")
         self.panel_imagen.config(image="", text="Selecciona una fotografía del alimento")
         self.imagenes_procesamiento_tk.clear()
 
