@@ -765,7 +765,7 @@ class AplicacionAlimentos:
         self.banner_alerta.config(bg=bg)
         self.label_alerta.config(bg=bg, fg=fg)
 
-        def analizar_alimento(self):
+    def analizar_alimento(self):
         if not self.ruta_imagen:
             messagebox.showinfo("Falta la imagen", "Primero carga una fotografía del alimento.")
             return

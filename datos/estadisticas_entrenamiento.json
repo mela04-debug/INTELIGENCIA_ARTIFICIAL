@@ -26,5 +26,12 @@
         "correctos": 2,
         "fallas": 0,
         "corregidos": 0
+    },
+    "kiwi": {
+        "alimento": "Kiwi",
+        "intentos": 1,
+        "correctos": 1,
+        "fallas": 0,
+        "corregidos": 0
     }
 }
