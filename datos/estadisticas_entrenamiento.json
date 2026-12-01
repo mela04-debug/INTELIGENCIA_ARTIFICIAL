@@ -68,5 +68,12 @@
         "correctos": 1,
         "fallas": 1,
         "corregidos": 1
+    },
+    "piña": {
+        "alimento": "Piña",
+        "intentos": 1,
+        "correctos": 0,
+        "fallas": 1,
+        "corregidos": 1
     }
 }
