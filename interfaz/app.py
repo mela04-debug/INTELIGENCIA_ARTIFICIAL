@@ -471,9 +471,8 @@ class AplicacionAlimentos:
         self.vida_util_var = tk.StringVar(value="--")
 
         self._crear_dato(grid_metricas, "Alimento (ingresado)", self.alimento_var, 0, 0)
-        self._crear_dato(grid_metricas, "Origen del diagnóstico", self.confianza_var, 0, 1)
-        self._crear_dato(grid_metricas, "Estado sanitario", self.diagnostico_var, 1, 0)
-        self._crear_dato(grid_metricas, "Vida útil estimada", self.vida_util_var, 1, 1)
+        self._crear_dato(grid_metricas, "Estado sanitario", self.diagnostico_var, 0, 1)
+        self._crear_dato(grid_metricas, "Vida útil estimada", self.vida_util_var, 1, 0)
 
         self.alerta_texto = tk.StringVar(value="En espera de análisis.")
         self.banner_alerta = tk.Frame(card_resultados, bg=COLORES["neutro_bg"], padx=14, pady=10)

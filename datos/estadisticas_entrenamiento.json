@@ -8,8 +8,8 @@
     },
     "frutilla": {
         "alimento": "Frutilla",
-        "intentos": 6,
-        "correctos": 6,
+        "intentos": 7,
+        "correctos": 7,
         "fallas": 0,
         "corregidos": 0
     },
@@ -29,10 +29,10 @@
     },
     "kiwi": {
         "alimento": "Kiwi",
-        "intentos": 1,
-        "correctos": 1,
-        "fallas": 0,
-        "corregidos": 0
+        "intentos": 5,
+        "correctos": 4,
+        "fallas": 1,
+        "corregidos": 1
     },
     "durazno": {
         "alimento": "Durazno",
@@ -43,16 +43,23 @@
     },
     "plátano": {
         "alimento": "Plátano",
-        "intentos": 4,
-        "correctos": 3,
+        "intentos": 9,
+        "correctos": 8,
         "fallas": 1,
         "corregidos": 1
     },
     "naranja": {
         "alimento": "Naranja",
-        "intentos": 1,
-        "correctos": 1,
+        "intentos": 2,
+        "correctos": 2,
         "fallas": 0,
         "corregidos": 0
+    },
+    "sandia": {
+        "alimento": "Sandia",
+        "intentos": 6,
+        "correctos": 4,
+        "fallas": 2,
+        "corregidos": 2
     }
 }
