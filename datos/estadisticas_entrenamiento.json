@@ -8,10 +8,10 @@
     },
     "frutilla": {
         "alimento": "Frutilla",
-        "intentos": 6,
-        "correctos": 6,
-        "fallas": 0,
-        "corregidos": 0
+        "intentos": 9,
+        "correctos": 7,
+        "fallas": 2,
+        "corregidos": 2
     },
     "papaya": {
         "alimento": "Papaya",
@@ -54,5 +54,12 @@
         "correctos": 1,
         "fallas": 0,
         "corregidos": 0
+    },
+    "limón": {
+        "alimento": "Limón",
+        "intentos": 10,
+        "correctos": 7,
+        "fallas": 3,
+        "corregidos": 3
     }
 }
