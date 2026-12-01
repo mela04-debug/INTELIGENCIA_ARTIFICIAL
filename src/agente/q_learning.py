@@ -1,4 +1,3 @@
-
 import json
 
 from src.almacenamiento.memoria_agente import MemoriaAgente
@@ -8,6 +7,10 @@ class AgenteQLearning:
     """
     Agente Q-Learning con aprendizaje independiente
     por alimento y patrón visual.
+
+    Nota de diseño: es un "bandido contextual" (una decisión por
+    imagen, sin estado siguiente ni exploración). Es un respaldo de
+    la memoria visual, que toma la mayoría de las decisiones.
 
     Los valores Q se guardan en SQLite.
     """
@@ -30,19 +33,9 @@ class AgenteQLearning:
 
     @staticmethod
     def normalizar_estado_visual(estado_visual):
-        if isinstance(estado_visual, dict):
-            return json.dumps(
-                estado_visual,
-                sort_keys=True,
-                ensure_ascii=False,
-                default=str
-            )
-
-        if isinstance(estado_visual, (list, tuple)):
-            return json.dumps(
-                estado_visual,
-                ensure_ascii=False,
-                default=str
+        if isinstance(estado_visual, (dict, list, tuple)):
+            raise ValueError(
+                "El estado visual debe ser un texto, no una estructura."
             )
 
         return str(estado_visual or "desconocido")
@@ -72,6 +65,35 @@ class AgenteQLearning:
             )
 
         return valores
+
+    def obtener_valores_generales(self, estado_visual):
+        """
+        Valores Q promedio del patrón visual en TODOS los alimentos.
+        Devuelve (valores, cantidad_de_alimentos_con_experiencia).
+        """
+        estado = self.normalizar_estado_visual(estado_visual)
+
+        valores, alimentos = self.memoria.obtener_valores_q_generales(
+            estado
+        )
+
+        return (
+            {a: valores.get(a, 0.0) for a in self.acciones},
+            alimentos
+        )
+
+    @staticmethod
+    def hay_decision(valores, margen=1.0):
+        """
+        True si la mejor acción supera claramente a la otra.
+        Evita decidir cuando los valores Q son casi iguales.
+        """
+        if not valores or len(valores) < 2:
+            return False
+
+        ordenados = sorted(valores.values(), reverse=True)
+
+        return (ordenados[0] - ordenados[1]) >= margen
 
     def predecir(self, estado_visual, alimento_detectado=None):
         sin_alimento = alimento_detectado is None
@@ -128,7 +150,6 @@ class AgenteQLearning:
         estado = self.normalizar_estado_visual(estado_visual)
 
         accion_tomada = str(accion_tomada or "").strip()
-        
 
         if not accion_tomada:
             raise ValueError("La acción tomada no puede estar vacía.")
@@ -228,7 +249,7 @@ class AgenteQLearning:
             )
 
             memoria_visual_guardada = True
-    
+
         return {
             "alimento": alimento_clave,
             "estado_visual": estado,

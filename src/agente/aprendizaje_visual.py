@@ -1,4 +1,3 @@
-
 import math
 
 from src.almacenamiento.memoria_agente import MemoriaAgente
@@ -19,10 +18,13 @@ class AprendizajeVisual:
         self,
         memoria=None,
         similitud_minima=0.75,
-        cantidad_vecinos=5
+        cantidad_vecinos=5,
+        similitud_minima_general=0.0
     ):
         self.memoria = memoria or MemoriaAgente()
         self.similitud_minima = similitud_minima
+        # Umbral al comparar con ejemplos de CUALQUIER alimento.
+        self.similitud_minima_general = similitud_minima_general
         self.cantidad_vecinos = cantidad_vecinos
 
     @staticmethod
@@ -132,12 +134,19 @@ class AprendizajeVisual:
         self,
         alimento,
         caracteristicas,
-        cantidad=None
+        cantidad=None,
+        excluir_ids=None
     ):
         """
         Busca los ejemplos más similares de un alimento.
+
+        Si alimento es None, busca entre TODOS los alimentos.
+        excluir_ids permite omitir ejemplos concretos (validación).
         """
-        alimento = self.normalizar_alimento(alimento)
+        if alimento is not None:
+            alimento = self.normalizar_alimento(alimento)
+
+        excluir_ids = set(excluir_ids or ())
         vector_nuevo = self.preparar_caracteristicas(caracteristicas)
 
         ejemplos = self.memoria.obtener_memorias_visuales(
@@ -147,6 +156,9 @@ class AprendizajeVisual:
         resultados = []
 
         for ejemplo in ejemplos:
+            if ejemplo.get("id") in excluir_ids:
+                continue
+
             try:
                 vector_guardado = self.preparar_caracteristicas(
                     ejemplo["caracteristicas"]
@@ -161,6 +173,7 @@ class AprendizajeVisual:
                     continue
 
                 resultados.append({
+                    "id": ejemplo.get("id"),
                     "alimento": ejemplo["alimento"],
                     "estado": ejemplo["estado"],
                     "similitud": float(similitud),
@@ -182,17 +195,20 @@ class AprendizajeVisual:
     def predecir(
         self,
         alimento,
-        caracteristicas
+        caracteristicas,
+        excluir_ids=None
     ):
         """
-        Estima el estado usando los ejemplos visuales conocidos.
+        Estima el estado usando los ejemplos visuales conocidos
+        de ESTE alimento.
 
         Si no encuentra similitud suficiente, devuelve
         'Sin coincidencia' en lugar de inventar un diagnóstico.
         """
         similares = self.buscar_similares(
             alimento,
-            caracteristicas
+            caracteristicas,
+            excluir_ids=excluir_ids
         )
 
         if not similares:
@@ -200,6 +216,7 @@ class AprendizajeVisual:
                 "alimento": self.normalizar_alimento(alimento),
                 "estado": "Sin coincidencia",
                 "confianza": 0.0,
+                "similitud_maxima": 0.0,
                 "ejemplos_consultados": 0,
                 "coincidencias": []
             }
@@ -214,6 +231,9 @@ class AprendizajeVisual:
                 "alimento": self.normalizar_alimento(alimento),
                 "estado": "Sin coincidencia",
                 "confianza": 0.0,
+                "similitud_maxima": round(
+                    similares[0]["similitud"], 4
+                ),
                 "ejemplos_consultados": len(similares),
                 "coincidencias": similares
             }
@@ -248,6 +268,73 @@ class AprendizajeVisual:
             "similitud_maxima": round(
                 mejores[0]["similitud"], 4
             ),
+            "ejemplos_consultados": len(similares),
+            "coincidencias": similares
+        }
+
+    def predecir_general(
+        self,
+        caracteristicas,
+        excluir_ids=None
+    ):
+        """
+        Estima el estado comparando con los ejemplos de TODOS los
+        alimentos. Sirve para alimentos nuevos: lo aprendido sobre
+        cómo se ve algo en mal estado se aplica a otras frutas.
+
+        Devuelve también la lista de alimentos más parecidos.
+        """
+        similares = self.buscar_similares(
+            None,
+            caracteristicas,
+            excluir_ids=excluir_ids
+        )
+
+        mejores = [
+            e for e in similares
+            if e["similitud"] >= self.similitud_minima_general
+        ]
+
+        if not mejores:
+            return {
+                "estado": "Sin coincidencia",
+                "confianza": 0.0,
+                "similitud_maxima": (
+                    round(similares[0]["similitud"], 4)
+                    if similares else 0.0
+                ),
+                "alimentos": [],
+                "ejemplos_consultados": len(similares),
+                "coincidencias": similares
+            }
+
+        votos = {}
+
+        for ejemplo in mejores:
+            peso = max(0.0, ejemplo["similitud"])
+            votos[ejemplo["estado"]] = (
+                votos.get(ejemplo["estado"], 0.0) + peso
+            )
+
+        estado_ganador = max(votos, key=votos.get)
+        total = sum(votos.values())
+
+        alimentos = []
+
+        for ejemplo in mejores:
+            nombre = ejemplo["alimento"]
+
+            if nombre not in alimentos:
+                alimentos.append(nombre)
+
+        return {
+            "estado": estado_ganador,
+            "confianza": round(
+                votos[estado_ganador] / total if total > 0 else 0.0,
+                4
+            ),
+            "similitud_maxima": round(mejores[0]["similitud"], 4),
+            "alimentos": alimentos,
             "ejemplos_consultados": len(similares),
             "coincidencias": similares
         }

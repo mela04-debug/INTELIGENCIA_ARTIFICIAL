@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 from src.vision.reconocimiento import ReconocedorAlimentos
@@ -70,7 +69,7 @@ class SistemaReconocimiento:
             "estado": estado,
             "confianza_reconocimiento": resultado_reconocimiento["confianza"],
             "confianza_visual": resultado_visual["confianza"],
-            "similitud_maxima": resultado_visual["similitud_maxima"],
+            "similitud_maxima": resultado_visual.get("similitud_maxima", 0.0),
             "ejemplos_consultados": resultado_visual["ejemplos_consultados"],
             "coincidencias": resultado_visual["coincidencias"],
             "caracteristicas_dimensiones": len(caracteristicas),

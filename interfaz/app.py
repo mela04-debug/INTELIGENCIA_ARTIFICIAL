@@ -765,7 +765,7 @@ class AplicacionAlimentos:
         self.banner_alerta.config(bg=bg)
         self.label_alerta.config(bg=bg, fg=fg)
 
-    def analizar_alimento(self):
+        def analizar_alimento(self):
         if not self.ruta_imagen:
             messagebox.showinfo("Falta la imagen", "Primero carga una fotografía del alimento.")
             return
@@ -802,7 +802,7 @@ class AplicacionAlimentos:
             valores_q = self.agente.obtener_valores(caracteristicas, alimento)
 
             hay_visual = pred_visual.get("estado") in ("Buen estado", "Mal estado")
-            hay_q = len(set(valores_q.values())) > 1
+            hay_q = self.agente.hay_decision(valores_q)
             sin_datos = False
 
             if hay_visual:
@@ -821,7 +821,7 @@ class AplicacionAlimentos:
                     self.confianza_var.set(f"Parecido a: {otros} · {pred_general['confianza'] * 100:.1f}%")
                 else:
                     valores_gen, n_alimentos = self.agente.obtener_valores_generales(caracteristicas)
-                    if len(set(valores_gen.values())) > 1:
+                    if self.agente.hay_decision(valores_gen):
                         diagnostico = max(valores_gen, key=valores_gen.get)
                         self.confianza_var.set(f"Patrón aprendido de {n_alimentos} alimento(s)")
                     else:

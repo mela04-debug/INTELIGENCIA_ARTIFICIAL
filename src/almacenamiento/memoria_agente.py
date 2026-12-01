@@ -1,4 +1,3 @@
-
 import sqlite3
 import json
 
@@ -161,6 +160,15 @@ class MemoriaAgente:
 
                     fecha_actualizacion TEXT
                 )
+            """)
+
+            # Limpieza: estados visuales inválidos guardados por error
+            # (por ejemplo, un diccionario convertido a texto).
+            conexion.execute("""
+                DELETE FROM valores_q
+                WHERE estado_visual LIKE '{%'
+                OR estado_visual LIKE '[%'
+                OR estado_visual = 'desconocido'
             """)
 
     # ==========================================
@@ -370,6 +378,32 @@ class MemoriaAgente:
             )).fetchone()
 
         return float(fila["valor"]) if fila else 0.0
+
+    def obtener_valores_q_generales(self, estado_visual):
+        """
+        Promedio de los valores Q de un patrón visual en TODOS los
+        alimentos. Devuelve (valores_por_accion, cantidad_alimentos).
+        """
+
+        with self.conectar() as conexion:
+
+            filas = conexion.execute("""
+                SELECT accion,
+                       AVG(valor) AS valor,
+                       COUNT(DISTINCT LOWER(alimento)) AS n
+                FROM valores_q
+                WHERE estado_visual = ?
+                GROUP BY accion
+            """, (estado_visual,)).fetchall()
+
+        valores = {fila["accion"]: float(fila["valor"]) for fila in filas}
+
+        alimentos = max(
+            (int(fila["n"]) for fila in filas),
+            default=0
+        )
+
+        return valores, alimentos
 
     def guardar_valor_q(
         self,

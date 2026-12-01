@@ -4,12 +4,12 @@ import numpy as np
 def analizar_imagen(ruta_imagen):
     """
     Analiza la imagen y extrae características abstractas de color y textura.
-    En lugar de guardar píxeles, devuelve un diccionario con categorías genéricas
+    En lugar de guardar píxeles, devuelve un texto con categorías genéricas
     para que el agente Q-Learning aprenda patrones aplicables a diferentes frutas.
     """
     imagen = cv2.imread(ruta_imagen)
     if imagen is None:
-        return {"tono": "desconocido", "manchas": "desconocido", "textura": "desconocida"}
+        raise ValueError(f"No se pudo cargar la imagen: {ruta_imagen}")
 
     # Redimensionar para homogeneizar el análisis y acelerar el proceso
     imagen = cv2.resize(imagen, (224, 224))

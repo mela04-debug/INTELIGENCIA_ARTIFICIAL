@@ -30,8 +30,33 @@ class GestorEntrenamiento:
         self.q.registrar_feedback(estado_visual, accion, correcto,
             estado_real=etiqueta, alimento_ia=alimento, alimento_real=alimento,
             caracteristicas=vector, imagen=imagen)
+        # Actualiza el nivel del alimento con una validación leave-one-out.
+        # Un fallo aquí nunca debe impedir guardar el feedback.
+        try:
+            self.actualizar_nivel_automatico(alimento)
+        except Exception:
+            pass
         return {"registrado": True, "alimento": alimento, "etiqueta": etiqueta,
                 "feedback_correcto": correcto}
+
+    def actualizar_nivel_automatico(self, alimento):
+        """Evalúa con leave-one-out y guarda el nivel en la tabla niveles.
+        Requiere ejemplos de ambas clases; si no, no hace nada."""
+        resultado = self.evaluador.validacion_leave_one_out(
+            self.memoria.obtener_memorias_visuales(),
+            alimento,
+            k=self.visual.cantidad_vecinos,
+            umbral=self.visual.similitud_minima_general
+        )
+        if resultado is None:
+            return None
+        conteo = self.contar_ejemplos(alimento)
+        nivel = self.niveles.determinar(conteo, resultado["precision_equilibrada"])
+        self.memoria.guardar_nivel(alimento, nivel, sum(conteo.values()),
+                                   resultado["precision_equilibrada"])
+        resultado.update({"alimento": alimento, "nivel": nivel,
+                          "ejemplos_entrenamiento": conteo})
+        return resultado
 
     def contar_ejemplos(self, alimento):
         rows = self.memoria.obtener_memorias_visuales(alimento)
