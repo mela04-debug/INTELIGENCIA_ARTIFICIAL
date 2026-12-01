@@ -1,13 +1,28 @@
 import cv2
 import numpy as np
 
+
+def leer_imagen(ruta_imagen, flags=cv2.IMREAD_COLOR):
+    """
+    Lee una imagen aunque la ruta tenga ñ, tildes u otros caracteres especiales
+    (cv2.imread falla con esas rutas en Windows). Devuelve None si no se puede leer.
+    """
+    try:
+        datos = np.fromfile(str(ruta_imagen), dtype=np.uint8)
+        if datos.size == 0:
+            return None
+        return cv2.imdecode(datos, flags)
+    except OSError:
+        return None
+
+
 def analizar_imagen(ruta_imagen):
     """
     Analiza la imagen y extrae características abstractas de color y textura.
     En lugar de guardar píxeles, devuelve un texto con categorías genéricas
     para que el agente Q-Learning aprenda patrones aplicables a diferentes frutas.
     """
-    imagen = cv2.imread(ruta_imagen)
+    imagen = leer_imagen(ruta_imagen)
     if imagen is None:
         raise ValueError(f"No se pudo cargar la imagen: {ruta_imagen}")
 
@@ -66,7 +81,7 @@ def obtener_imagenes_procesamiento(ruta_imagen):
 
     No interviene en el diagnóstico del agente.
     """
-    imagen_bgr = cv2.imread(str(ruta_imagen), cv2.IMREAD_COLOR)
+    imagen_bgr = leer_imagen(ruta_imagen, cv2.IMREAD_COLOR)
 
     if imagen_bgr is None:
         raise ValueError(f"No se pudo cargar la imagen: {ruta_imagen}")

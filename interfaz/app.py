@@ -471,9 +471,8 @@ class AplicacionAlimentos:
         self.vida_util_var = tk.StringVar(value="--")
 
         self._crear_dato(grid_metricas, "Alimento (ingresado)", self.alimento_var, 0, 0)
-        self._crear_dato(grid_metricas, "Origen del diagnóstico", self.confianza_var, 0, 1)
-        self._crear_dato(grid_metricas, "Estado sanitario", self.diagnostico_var, 1, 0)
-        self._crear_dato(grid_metricas, "Vida útil estimada", self.vida_util_var, 1, 1)
+        self._crear_dato(grid_metricas, "Estado sanitario", self.diagnostico_var, 0, 1)
+        self._crear_dato(grid_metricas, "Vida útil estimada", self.vida_util_var, 1, 0)
 
         self.alerta_texto = tk.StringVar(value="En espera de análisis.")
         self.banner_alerta = tk.Frame(card_resultados, bg=COLORES["neutro_bg"], padx=14, pady=10)
@@ -688,6 +687,7 @@ class AplicacionAlimentos:
     def limpiar_interfaz(self):
         self.ruta_imagen = None
         self.imagen_tk = None
+        self.nombre_alimento.set("")
         self.panel_imagen.config(image="", text="Selecciona una fotografía del alimento")
         self.imagenes_procesamiento_tk.clear()
 
@@ -744,7 +744,11 @@ class AplicacionAlimentos:
             estado_visual="Buen estado", almacenamiento="Refrigerado"
         )
         sufijo = "referencia" if conocido else "rango genérico"
-        self.vida_util_var.set(f"{estimacion['dias_restantes_min']} a {estimacion['dias_restantes_max']} días ({sufijo})")
+        if diagnostico == "Mal estado":
+            # Alimento en mal estado: ya no es consumible, no tiene vida útil.
+            self.vida_util_var.set("0 días (no consumible)")
+        else:
+            self.vida_util_var.set(f"{estimacion['dias_restantes_min']} a {estimacion['dias_restantes_max']} días ({sufijo})")
 
         nivel = estimacion["nivel_alerta"]
         alerta = estimacion["alerta"]

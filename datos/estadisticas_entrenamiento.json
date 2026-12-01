@@ -1,15 +1,15 @@
 {
     "zanahoria": {
         "alimento": "Zanahoria",
-        "intentos": 33,
-        "correctos": 27,
-        "fallas": 6,
-        "corregidos": 6
+        "intentos": 37,
+        "correctos": 29,
+        "fallas": 8,
+        "corregidos": 8
     },
     "frutilla": {
         "alimento": "Frutilla",
-        "intentos": 6,
-        "correctos": 6,
+        "intentos": 7,
+        "correctos": 7,
         "fallas": 0,
         "corregidos": 0
     },
@@ -29,10 +29,10 @@
     },
     "kiwi": {
         "alimento": "Kiwi",
-        "intentos": 1,
-        "correctos": 1,
-        "fallas": 0,
-        "corregidos": 0
+        "intentos": 5,
+        "correctos": 4,
+        "fallas": 1,
+        "corregidos": 1
     },
     "durazno": {
         "alimento": "Durazno",
@@ -43,16 +43,116 @@
     },
     "plátano": {
         "alimento": "Plátano",
-        "intentos": 4,
-        "correctos": 3,
+        "intentos": 9,
+        "correctos": 8,
         "fallas": 1,
         "corregidos": 1
     },
     "naranja": {
         "alimento": "Naranja",
+        "intentos": 2,
+        "correctos": 2,
+        "fallas": 0,
+        "corregidos": 0
+    },
+    "sandia": {
+        "alimento": "Sandia",
+        "intentos": 6,
+        "correctos": 4,
+        "fallas": 2,
+        "corregidos": 2
+    },
+<<<<<<< HEAD
+    "manzana": {
+        "alimento": "Manzana",
+        "intentos": 3,
+        "correctos": 2,
+        "fallas": 1,
+        "corregidos": 1
+    },
+    "piña": {
+        "alimento": "Piña",
+        "intentos": 4,
+        "correctos": 2,
+        "fallas": 2,
+        "corregidos": 2
+=======
+    "piña": {
+        "alimento": "Piña",
+        "intentos": 1,
+        "correctos": 0,
+        "fallas": 1,
+        "corregidos": 1
+    },
+    "brocoli": {
+        "alimento": "Brocoli",
+        "intentos": 2,
+        "correctos": 1,
+        "fallas": 1,
+        "corregidos": 1
+    },
+    "cebolla": {
+        "alimento": "Cebolla",
+        "intentos": 3,
+        "correctos": 1,
+        "fallas": 2,
+        "corregidos": 2
+    },
+    "papa": {
+        "alimento": "Papa",
+        "intentos": 2,
+        "correctos": 0,
+        "fallas": 2,
+        "corregidos": 2
+    },
+    "pepino": {
+        "alimento": "Pepino",
+        "intentos": 4,
+        "correctos": 3,
+        "fallas": 1,
+        "corregidos": 1
+    },
+    "lechuga": {
+        "alimento": "Lechuga",
+        "intentos": 2,
+        "correctos": 2,
+        "fallas": 0,
+        "corregidos": 0
+    },
+    "pimento": {
+        "alimento": "Pimento",
         "intentos": 1,
         "correctos": 1,
         "fallas": 0,
         "corregidos": 0
+    },
+    "pimenton": {
+        "alimento": "Pimenton",
+        "intentos": 1,
+        "correctos": 1,
+        "fallas": 0,
+        "corregidos": 0
+    },
+    "repollo": {
+        "alimento": "Repollo",
+        "intentos": 3,
+        "correctos": 2,
+        "fallas": 1,
+        "corregidos": 1
+    },
+    "tomate": {
+        "alimento": "Tomate",
+        "intentos": 2,
+        "correctos": 1,
+        "fallas": 1,
+        "corregidos": 1
+    },
+    "palta": {
+        "alimento": "Palta",
+        "intentos": 2,
+        "correctos": 1,
+        "fallas": 1,
+        "corregidos": 1
+>>>>>>> 5e8fd7db43116dc61ce581fafe5761f7be467166
     }
 }
