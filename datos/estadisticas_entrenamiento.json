@@ -1,9 +1,30 @@
 {
     "zanahoria": {
         "alimento": "Zanahoria",
-        "intentos": 18,
-        "correctos": 15,
+        "intentos": 19,
+        "correctos": 16,
         "fallas": 3,
         "corregidos": 3
+    },
+    "frutilla": {
+        "alimento": "Frutilla",
+        "intentos": 5,
+        "correctos": 5,
+        "fallas": 0,
+        "corregidos": 0
+    },
+    "papaya": {
+        "alimento": "Papaya",
+        "intentos": 18,
+        "correctos": 12,
+        "fallas": 6,
+        "corregidos": 6
+    },
+    "mango": {
+        "alimento": "Mango",
+        "intentos": 2,
+        "correctos": 2,
+        "fallas": 0,
+        "corregidos": 0
     }
 }

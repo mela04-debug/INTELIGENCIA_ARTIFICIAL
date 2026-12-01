@@ -470,7 +470,7 @@ class AplicacionAlimentos:
         self.vida_util_var = tk.StringVar(value="--")
 
         self._crear_dato(grid_metricas, "Alimento (ingresado)", self.alimento_var, 0, 0)
-        self._crear_dato(grid_metricas, "Confianza de la memoria visual", self.confianza_var, 0, 1)
+        self._crear_dato(grid_metricas, "Origen del diagnóstico", self.confianza_var, 0, 1)
         self._crear_dato(grid_metricas, "Estado sanitario", self.diagnostico_var, 1, 0)
         self._crear_dato(grid_metricas, "Vida útil estimada", self.vida_util_var, 1, 1)
 
@@ -794,25 +794,40 @@ class AplicacionAlimentos:
             caracteristicas = analizar_imagen(str(self.ruta_imagen))
             self.embedding_actual = self.reconocedor.extraer_caracteristicas(str(self.ruta_imagen))
 
-            # La memoria visual busca ejemplos confirmados del mismo alimento.
-            # Q-Learning sirve como respaldo si no hay coincidencia visual suficiente.
+            # Orden de decisión:
+            # 1) memoria visual de ESTE alimento, 2) Q-Learning de este alimento,
+            # 3) lo aprendido de OTROS alimentos (imágenes parecidas y patrón visual).
             pred_visual = self.gestor_entrenamiento.visual.predecir(alimento, self.embedding_actual)
             estado, diagnostico, _ = self.agente.predecir(caracteristicas, alimento)
             valores_q = self.agente.obtener_valores(caracteristicas, alimento)
 
             hay_visual = pred_visual.get("estado") in ("Buen estado", "Mal estado")
-            sin_datos = (not hay_visual) and len(set(valores_q.values())) == 1
+            hay_q = len(set(valores_q.values())) > 1
+            sin_datos = False
 
             if hay_visual:
                 diagnostico = pred_visual["estado"]
                 estado = caracteristicas
-                self.confianza_var.set(f"{pred_visual['confianza'] * 100:.2f}%")
-            elif sin_datos:
-                diagnostico = "Sin datos suficientes"
+                self.confianza_var.set(f"Memoria visual · {pred_visual['confianza'] * 100:.1f}%")
+            elif hay_q:
                 estado = caracteristicas
-                self.confianza_var.set("Sin ejemplos similares")
+                self.confianza_var.set("Q-Learning de este alimento")
             else:
-                self.confianza_var.set("Sin ejemplos similares")
+                estado = caracteristicas
+                pred_general = self.gestor_entrenamiento.visual.predecir_general(self.embedding_actual)
+                if pred_general.get("estado") in ("Buen estado", "Mal estado"):
+                    diagnostico = pred_general["estado"]
+                    otros = ", ".join(pred_general["alimentos"][:3])
+                    self.confianza_var.set(f"Parecido a: {otros} · {pred_general['confianza'] * 100:.1f}%")
+                else:
+                    valores_gen, n_alimentos = self.agente.obtener_valores_generales(caracteristicas)
+                    if len(set(valores_gen.values())) > 1:
+                        diagnostico = max(valores_gen, key=valores_gen.get)
+                        self.confianza_var.set(f"Patrón aprendido de {n_alimentos} alimento(s)")
+                    else:
+                        diagnostico = "Sin datos suficientes"
+                        sin_datos = True
+                        self.confianza_var.set("Sin ejemplos previos")
 
             self.estado_actual = estado
             self.diagnostico_actual = diagnostico
